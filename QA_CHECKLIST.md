@@ -181,9 +181,12 @@ ficha ajena y que las no jugables se lean con volumen (punto 7.0).
 
 Estos puntos **no** se cubren aquí y siguen abiertos:
 
-- **R8 / minificación** (`isMinifyEnabled = false`): las reglas de `proguard-rules.pro` están
-  escritas, pero activarlas sin poder ejecutar el APK minificado es un riesgo a ciegas. Se
-  activa cuando haya un dispositivo para probar el APK ofuscado.
+- **R8 / minificación**: DESACTIVADO, y ahora con motivo comprobado. Se activó y el APK de release
+  crasheaba al arrancar (`Failed to create an instance of androidx.work.impl.WorkDatabase`); el
+  mapping mostró que R8 eliminó `androidx.room.Room`. WorkManager entra con el SDK de AdMob, así que
+  la app moría antes de pintar. Para retomarlo: añadir keeps de `androidx.room`, `androidx.work`,
+  `androidx.sqlite` y `androidx.startup`, y probar el APK ofuscado en un dispositivo antes de publicar.
+  La reducción de peso que sí está aplicada es la de audio (−1,44 MB).
 - **Calibración medida de la dificultad por sede** (punto 6.2): hace falta medir la tasa de
   victoria real contra cada nivel, como se hizo con las estrategias de IA.
 

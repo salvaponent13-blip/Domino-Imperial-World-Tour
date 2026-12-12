@@ -1,13 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Reglas de Auto Backup para Android 11 (API 30) y anteriores.
+
+   Solo se respalda el progreso del juego: carrera, reto diario, partida a medias y ajustes.
+   Al declarar <include>, todo lo no listado deja de respaldarse, asi que el estado de la compra
+   PRO (domino_imperial_billing) queda fuera por construccion y no hace falta un <exclude>
+   (lint lo marca como error: excluir algo que no esta incluido).
+
+   Restaurar una copia en otro dispositivo no debe regalar una compra: el estado real lo
+   confirma Google Play al conectar; mientras tanto la app funciona, solo que con anuncios.
+
+   Si algun dia se anade un fichero de SharedPreferences nuevo, hay que incluirlo aqui a mano.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <include domain="sharedpref" path="domino_imperial_career.xml" />
+    <include domain="sharedpref" path="domino_imperial_daily.xml" />
+    <include domain="sharedpref" path="domino_imperial_match.xml" />
+    <include domain="sharedpref" path="domino_imperial_settings.xml" />
 </full-backup-content>

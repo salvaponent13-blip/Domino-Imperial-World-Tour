@@ -1,9 +1,11 @@
 # Reglas de ProGuard/R8 para Domino Imperial: World Tour.
 #
-# NOTA IMPORTANTE: el build de release tiene `isMinifyEnabled = false`, así que
-# actualmente este archivo NO se aplica. Se mantiene aquí (y referenciado desde
-# app/build.gradle.kts) para que la configuración de release esté completa y para que
-# activar la minificación sea cambiar una sola línea.
+# OJO: el build de release tiene `isMinifyEnabled = false` (ver app/build.gradle.kts).
+# Se probo a activar R8 y el arranque fallaba: R8 eliminaba androidx.room.Room y WorkManager
+# (que entra con el SDK de AdMob) no podia crear su WorkDatabase, tumbando la app antes de
+# pintar nada. Si se retoma, ademas de las reglas de abajo hacen falta keeps para:
+#   androidx.room.**, androidx.work.**, androidx.sqlite.** y androidx.startup.**
+# y verificar el APK ofuscado en un dispositivo real antes de publicar.
 
 # ---------------------------------------------------------------------------
 # Kotlinx Serialization

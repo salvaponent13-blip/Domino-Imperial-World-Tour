@@ -3,6 +3,7 @@ package com.example.dominograndprix.ads
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import com.example.dominograndprix.data.SettingsStore
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -17,10 +18,12 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
  * Características de seguridad y experiencia:
  * - Precarga en segundo plano utilizando el [Context.getApplicationContext] para no fugar
  *   referencias a Activities destruidas.
- * - Cooldown mínimo entre intersticiales (60 segundos) para no saturar al usuario.
+ * - Cooldown mínimo entre intersticiales (60 segundos) **persistido**, para que reiniciar la
+ *   app no sirva para saltárselo.
  * - [show] garantiza la ejecución de [onDismissed] bajo cualquier escenario (sin conexión,
- *   anuncios aún no activos en tienda, fallo de carga o tras cerrar el anuncio), impidiendo
- *   bloqueos de pantalla.
+ *   anuncios aún no activos en tienda, fallo de carga, consentimiento retirado o tras cerrar
+ *   el anuncio), impidiendo bloqueos de pantalla.
+ * - Nunca se muestra nada si UMP no ha dado consentimiento ([ConsentManager.canRequestAds]).
  * - Soporte para desactivación total ([adsDisabled]) con la compra integrada PRO.
  */
 object AdManager {
@@ -34,6 +37,7 @@ object AdManager {
     private var isLoading = false
     private var isInitialized = false
     private var lastShownTime = 0L
+    private var appContext: Context? = null
 
     /**
      * Inicializa el SDK de MobileAds y lanza la precarga del primer intersticial
@@ -42,6 +46,7 @@ object AdManager {
     fun initialize(context: Context) {
         if (adsDisabled) return
         val appCtx = context.applicationContext
+        appContext = appCtx
         if (isInitialized) {
             preload(appCtx)
             return
@@ -59,9 +64,13 @@ object AdManager {
 
     /**
      * Precarga un anuncio intersticial si no hay uno ya listo ni en curso de carga.
+     * No hace nada sin consentimiento: pedir anuncios antes de que UMP lo autorice es
+     * exactamente lo que AdMob penaliza.
      */
     fun preload(context: Context, adUnitId: String = AdConfig.interstitialUnitId) {
         if (adsDisabled) return
+        if (!ConsentManager.canRequestAds.value) return
+        appContext = context.applicationContext
         if (interstitialAd != null || isLoading) return
         isLoading = true
 
@@ -72,7 +81,7 @@ object AdManager {
             request,
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
-                    if (adsDisabled) {
+                    if (adsDisabled || !ConsentManager.canRequestAds.value) {
                         interstitialAd = null
                         isLoading = false
                         return
@@ -99,14 +108,15 @@ object AdManager {
      * [onDismissed] se invoca siempre para permitir continuar el flujo del juego.
      */
     fun show(activity: Activity, force: Boolean = false, onDismissed: (() -> Unit)? = null) {
-        if (adsDisabled) {
+        if (adsDisabled || !ConsentManager.canRequestAds.value) {
             onDismissed?.invoke()
             return
         }
 
         val now = System.currentTimeMillis()
-        if (!force && (now - lastShownTime < COOLDOWN_MS)) {
-            Log.d(TAG, "Intersticial pospuesto por cooldown (${(now - lastShownTime) / 1000}s transcurridos)")
+        val last = maxOf(lastShownTime, appContext?.let { SettingsStore.lastInterstitialAt(it) } ?: 0L)
+        if (!force && (now - last < COOLDOWN_MS)) {
+            Log.d(TAG, "Intersticial pospuesto por cooldown (${(now - last) / 1000}s transcurridos)")
             onDismissed?.invoke()
             return
         }
@@ -121,7 +131,7 @@ object AdManager {
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 interstitialAd = null
-                lastShownTime = System.currentTimeMillis()
+                markShown()
                 preload(activity)
                 onDismissed?.invoke()
             }
@@ -140,7 +150,12 @@ object AdManager {
         ad.show(activity)
     }
 
-    /** Descarta el anuncio en memoria. */
+    private fun markShown() {
+        lastShownTime = System.currentTimeMillis()
+        appContext?.let { SettingsStore.setLastInterstitialAt(it, lastShownTime) }
+    }
+
+    /** Descarta el anuncio en memoria (compra PRO o consentimiento retirado). */
     fun clear() {
         interstitialAd = null
         isLoading = false

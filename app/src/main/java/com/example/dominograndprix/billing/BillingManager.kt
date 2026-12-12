@@ -39,6 +39,11 @@ object BillingManager {
     private var client: BillingClient? = null
     private var appContext: Context? = null
 
+    /** Ultima resincronizacion de compras al volver a primer plano (para no castigar a Play). */
+    @Volatile
+    private var lastForegroundSync = 0L
+    private const val FOREGROUND_SYNC_INTERVAL_MS = 30_000L
+
     @Volatile
     private var product: ProductDetails? = null
 
@@ -64,6 +69,10 @@ object BillingManager {
     fun init(context: Context) {
         val app = context.applicationContext
         this.appContext = app
+
+        // El flag PRO vive en su propio fichero (excluido del backup): migrar el de versiones
+        // anteriores antes de leerlo, o un comprador veria anuncios hasta la primera sincronizacion.
+        SettingsStore.migrateLegacyPro(app)
 
         // Estado inicial desde caché local (sin depender de red para ocultar anuncios al arrancar)
         if (SettingsStore.isPro(app)) {
@@ -122,6 +131,9 @@ object BillingManager {
     }
 
     private fun onConnected() {
+        // La consulta de conexion ya cuenta como sincronizacion: evita repetirla en el primer
+        // onResume y no castiga a Play con dos queryPurchases seguidas al arrancar.
+        lastForegroundSync = System.currentTimeMillis()
         queryProduct()
         queryPurchases(silent = true)
     }
@@ -175,12 +187,30 @@ object BillingManager {
         c.queryPurchasesAsync(params) { result, purchases ->
             val ok = result.responseCode == BillingClient.BillingResponseCode.OK
             val owns = ok && applyOwnership(purchases)
-            if (ok && !owns) {
+            // Solo se retira el PRO cuando el usuario pide "Restaurar compras" explicitamente.
+            // En una resincronizacion silenciosa (arranque, vuelta a primer plano) una respuesta
+            // OK con lista vacia puede ser una cache fria de Play: degradar ahi le quitaba la
+            // compra a quien ya la habia pagado y le reactivaba los anuncios sin avisar.
+            if (ok && !owns && !silent) {
                 setPro(false)
             }
             if (!silent) _notice.value = if (owns) BillingNotice.RESTORED else BillingNotice.NOTHING
             onResult?.invoke(owns)
         }
+    }
+
+    /**
+     * Resincroniza las compras al volver a primer plano. Imprescindible para una compra
+     * PENDING que el usuario aprueba fuera de la app (banco, Play): antes solo se reflejaba
+     * tras reiniciar. Con throttle para no consultar a Play en cada onResume.
+     */
+    fun onAppForeground() {
+        val c = client ?: return
+        if (!c.isReady) return
+        val now = System.currentTimeMillis()
+        if (now - lastForegroundSync < FOREGROUND_SYNC_INTERVAL_MS) return
+        lastForegroundSync = now
+        queryPurchases(silent = true)
     }
 
     private fun applyOwnership(purchases: List<Purchase>): Boolean {
@@ -277,10 +307,19 @@ object BillingManager {
             )
             .build()
         _busy.value = true
-        val code = c.launchBillingFlow(activity, params).responseCode
-        if (code != BillingClient.BillingResponseCode.OK) {
-            _busy.value = false
-            _notice.value = BillingNotice.FAILED
+        // Google Play exige que el flujo de pago se abra desde el hilo principal. Los callbacks
+        // de Billing ya suelen llegar en el hilo llamador, pero esto cuesta una linea y blinda
+        // el caso de que la query venga de un hilo de la libreria.
+        activity.runOnUiThread {
+            if (activity.isFinishing || activity.isDestroyed) {
+                _busy.value = false
+                return@runOnUiThread
+            }
+            val code = c.launchBillingFlow(activity, params).responseCode
+            if (code != BillingClient.BillingResponseCode.OK) {
+                _busy.value = false
+                _notice.value = BillingNotice.FAILED
+            }
         }
     }
 

@@ -2,8 +2,11 @@ package com.example.dominograndprix.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.SoundPool
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,16 +16,27 @@ import com.example.dominograndprix.data.SettingsStore
 /**
  * Gestor global de audio y musica regional de Domino Imperial: World Tour.
  *
- * - Musica de fondo: pistas OGG originales (ver `tools/make_music.py`, que las sintetiza
- *   desde cero) reproducidas en bucle con MediaPlayer. Se usa OGG Vorbis porque es un
- *   formato que Android reproduce de forma nativa y sin licencias.
- * - Efectos: fichas fisicas de acrilico (golpe, doble, robo, toque y toque de paso)
- *   mediante SoundPool.
+ * - Musica de fondo: pistas OGG reproducidas en bucle con MediaPlayer (las sintetiza
+ *   `tools/make_music.py` desde cero; ver AUDIO_LICENSES.md).
+ * - Efectos: fichas fisicas de acrilico (golpe, doble, robo, toque y toque de paso) con SoundPool.
+ * - Musica y efectos se silencian por separado: hay quien quiere las fichas pero no el piano,
+ *   y antes el unico interruptor apagaba las dos cosas.
+ * - Se pide AudioFocus al sistema: si el jugador esta escuchando musica o podcast, o entra una
+ *   llamada, la banda sonora se aparta sola y vuelve cuando el otro audio termina. Sin esto la
+ *   app se pisaba con Spotify y el comportamiento dependia del ciclo de vida de la Activity.
  */
 object DominoSoundManager {
 
-    var isMuted by mutableStateOf(false)
+    /** Musica de fondo activada. */
+    var musicEnabled by mutableStateOf(true)
         private set
+
+    /** Efectos de sonido activados (fichas, robos, pasos). */
+    var sfxEnabled by mutableStateOf(true)
+        private set
+
+    /** Compatibilidad con la UI anterior: "mudo" significaba sin musica. */
+    val isMuted: Boolean get() = !musicEnabled
 
     var currentTrackTitle by mutableStateOf("Tema Imperial")
         private set
@@ -38,11 +52,54 @@ object DominoSoundManager {
     private var sfxDrawId: Int = 0
     private var sfxKnockId: Int = 0
 
+    private var audioManager: AudioManager? = null
+    private var focusRequest: AudioFocusRequest? = null
+    private var focusHeld = false
+    private var resumeOnFocusGain = false
+    private var lastVolume = 0.65f
+
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                // Otro reproductor toma el control de forma permanente: no reanudar al volver.
+                resumeOnFocusGain = false
+                focusHeld = false
+                pauseInternal()
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                // Llamada o asistente: guardar si estabamos sonando y reanudar despues.
+                resumeOnFocusGain = isPlaying()
+                pauseInternal()
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                try {
+                    mediaPlayer?.setVolume(0.2f, 0.2f)
+                } catch (_: Exception) {
+                }
+            }
+
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                try {
+                    mediaPlayer?.setVolume(lastVolume, lastVolume)
+                } catch (_: Exception) {
+                }
+                if (resumeOnFocusGain) {
+                    resumeOnFocusGain = false
+                    if (musicEnabled && requestFocus()) startInternal()
+                }
+            }
+        }
+    }
+
     fun init(context: Context) {
         if (appContext != null) return
         appContext = context.applicationContext
-        // El silencio elegido por el jugador se recupera al arrancar.
-        isMuted = SettingsStore.isMuted(context)
+        // Los ajustes elegidos por el jugador se recuperan al arrancar. El "mudo" antiguo
+        // (una sola clave para todo) se sigue leyendo como valor por defecto de ambas.
+        musicEnabled = SettingsStore.isMusicEnabled(context)
+        sfxEnabled = SettingsStore.isSfxEnabled(context)
         try {
             val attrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
@@ -62,32 +119,43 @@ object DominoSoundManager {
         }
     }
 
-    fun toggleMute() {
-        isMuted = !isMuted
-        appContext?.let { SettingsStore.setMuted(it, isMuted) }
-        if (isMuted) {
-            try {
-                mediaPlayer?.pause()
-            } catch (_: Exception) {
-            }
+    // --- Interruptores independientes ---
+
+    fun toggleMusic() {
+        updateMusicEnabled(!musicEnabled)
+    }
+
+    fun updateMusicEnabled(enabled: Boolean) {
+        musicEnabled = enabled
+        appContext?.let { SettingsStore.setMusicEnabled(it, enabled) }
+        if (!enabled) {
+            pauseInternal()
+            abandonFocus()
         } else {
-            try {
-                if (mediaPlayer != null) {
-                    mediaPlayer?.start()
-                } else if (currentMusicResId != 0) {
-                    playMusicRes(currentMusicResId, currentTrackTitle, loop = true)
-                }
-            } catch (_: Exception) {
-            }
+            resumeMusic()
         }
     }
 
-    fun playTitleMusic() {
-        playMusicRes(R.raw.mus_title, "Backbay Lounge (Club Imperial)", loop = true)
+    fun toggleSfx() {
+        updateSfxEnabled(!sfxEnabled)
     }
 
-    fun playMapMusic() {
-        playMusicRes(R.raw.mus_map, "Pasaporte Samba (World Tour)", loop = true)
+    fun updateSfxEnabled(enabled: Boolean) {
+        sfxEnabled = enabled
+        appContext?.let { SettingsStore.setSfxEnabled(it, enabled) }
+    }
+
+    /** Silencia o restaura todo de golpe (se mantiene por compatibilidad). */
+    fun toggleMute() {
+        val target = !(musicEnabled && sfxEnabled)
+        updateMusicEnabled(target)
+        updateSfxEnabled(target)
+    }
+
+    // --- Musica ---
+
+    fun playTitleMusic() {
+        playMusicRes(R.raw.mus_title, "Backbay Lounge (Club Imperial)", loop = true)
     }
 
     /**
@@ -101,11 +169,8 @@ object DominoSoundManager {
             "cuba" -> R.raw.mus_region_havana to "Ritmo del Malecón (Son Cubano)"
             "new_orleans" -> R.raw.mus_region_neworleans to "The Entertainer (Ragtime de Scott Joplin)"
             "tokyo" -> R.raw.mus_region_tokyo to "Festival de Asakusa (Koto & Shamisen)"
-            "montecarlo" -> R.raw.mus_region_montecarlo to "Noche de Montecarlo (Riviera)"
             "las_vegas" -> R.raw.mus_region_lasvegas to "Hot Swing Casino (Las Vegas)"
             "miami" -> R.raw.mus_region_miami to "Brisa de Ocean Drive (Miami)"
-            "bronx" -> R.raw.mus_region_bronx to "Hot Swing (Nueva York)"
-            "los_angeles" -> R.raw.mus_region_losangeles to "Sunset Lounge (Los Ángeles)"
             else -> R.raw.mus_region_havana to "Ritmo del Malecón (Son Cubano)"
         }
         playMusicRes(resId, title, loop = true)
@@ -119,11 +184,6 @@ object DominoSoundManager {
         playMusicRes(R.raw.mus_lose, "Fin de Partida", loop = false)
     }
 
-    /** Cortina de suspense, para los momentos de tension de la partida. */
-    fun playTensionMusic() {
-        playMusicRes(R.raw.mus_tension, "Momento Decisivo", loop = true)
-    }
-
     private fun playMusicRes(resId: Int, trackTitle: String, loop: Boolean) {
         currentTrackTitle = trackTitle
         if (currentMusicResId == resId && mediaPlayer?.isPlaying == true) {
@@ -131,6 +191,7 @@ object DominoSoundManager {
         }
         currentMusicResId = resId
         val ctx = appContext ?: return
+
         try {
             mediaPlayer?.stop()
         } catch (_: Exception) {
@@ -141,20 +202,24 @@ object DominoSoundManager {
         }
         mediaPlayer = null
 
-        if (isMuted) return
+        if (!musicEnabled) return
+        // Sin foco no se reproduce: el jugador esta escuchando otra cosa y la app no debe pisarla.
+        if (!requestFocus()) return
 
         try {
             mediaPlayer = MediaPlayer.create(ctx, resId)?.apply {
                 isLooping = loop
-                setVolume(0.65f, 0.65f)
+                setVolume(lastVolume, lastVolume)
                 start()
             }
         } catch (_: Exception) {
         }
     }
 
+    // --- Efectos ---
+
     fun playTileClack(isDouble: Boolean = false) {
-        if (isMuted) return
+        if (!sfxEnabled) return
         val pool = soundPool ?: return
         val id = if (isDouble) sfxClackStrongId else sfxClackId
         if (id != 0) {
@@ -163,7 +228,7 @@ object DominoSoundManager {
     }
 
     fun playTileTap() {
-        if (isMuted) return
+        if (!sfxEnabled) return
         val pool = soundPool ?: return
         if (sfxTapId != 0) {
             pool.play(sfxTapId, 0.7f, 0.7f, 1, 0, 1.0f)
@@ -171,7 +236,7 @@ object DominoSoundManager {
     }
 
     fun playDrawTile() {
-        if (isMuted) return
+        if (!sfxEnabled) return
         val pool = soundPool ?: return
         if (sfxDrawId != 0) {
             pool.play(sfxDrawId, 0.85f, 0.85f, 1, 0, 1.0f)
@@ -179,14 +244,46 @@ object DominoSoundManager {
     }
 
     fun playPassKnock() {
-        if (isMuted) return
+        if (!sfxEnabled) return
         val pool = soundPool ?: return
         if (sfxKnockId != 0) {
             pool.play(sfxKnockId, 0.9f, 0.9f, 1, 0, 1.0f)
         }
     }
 
+    // --- Ciclo de vida ---
+
     fun pauseMusic() {
+        pauseInternal()
+        abandonFocus()
+    }
+
+    fun resumeMusic() {
+        if (!musicEnabled) return
+        if (mediaPlayer == null && currentMusicResId != 0) {
+            playMusicRes(currentMusicResId, currentTrackTitle, loop = true)
+            return
+        }
+        if (requestFocus()) startInternal()
+    }
+
+    private fun isPlaying(): Boolean = try {
+        mediaPlayer?.isPlaying == true
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun startInternal() {
+        try {
+            if (mediaPlayer != null && mediaPlayer?.isPlaying == false) {
+                mediaPlayer?.setVolume(lastVolume, lastVolume)
+                mediaPlayer?.start()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun pauseInternal() {
         try {
             if (mediaPlayer?.isPlaying == true) {
                 mediaPlayer?.pause()
@@ -195,14 +292,53 @@ object DominoSoundManager {
         }
     }
 
-    fun resumeMusic() {
-        if (isMuted) return
+    private fun requestFocus(): Boolean {
+        if (focusHeld) return true
+        val ctx = appContext ?: return false
+        val manager = audioManager
+            ?: (ctx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.also { audioManager = it }
+            ?: return false
+        val result = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val request = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(gameAudioAttributes())
+                    .setWillPauseWhenDucked(false)
+                    .setOnAudioFocusChangeListener(focusListener)
+                    .build()
+                    .also { focusRequest = it }
+                manager.requestAudioFocus(request)
+            } else {
+                @Suppress("DEPRECATION")
+                manager.requestAudioFocus(
+                    focusListener,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN
+                )
+            }
+        } catch (_: Exception) {
+            AudioManager.AUDIOFOCUS_REQUEST_FAILED
+        }
+        focusHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return focusHeld
+    }
+
+    private fun abandonFocus() {
+        if (!focusHeld) return
+        val manager = audioManager ?: return
         try {
-            if (mediaPlayer != null && mediaPlayer?.isPlaying == false) {
-                mediaPlayer?.start()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                focusRequest?.let { manager.abandonAudioFocusRequest(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                manager.abandonAudioFocus(focusListener)
             }
         } catch (_: Exception) {
         }
+        focusHeld = false
     }
-}
 
+    private fun gameAudioAttributes(): AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .build()
+}

@@ -1,19 +1,21 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Reglas de extraccion de datos para Android 12 (API 31) y posteriores.
+
+   Backup en la nube: mismo criterio que backup_rules.xml, solo progreso del juego y ajustes.
+   El flag PRO (domino_imperial_billing) queda fuera al no estar en la lista de <include>.
+
+   Transferencia entre dispositivos: se copia todo, incluido el flag PRO, porque es el mismo
+   usuario mudando de movil y no queremos que un comprador vea anuncios hasta que Play responda.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <include domain="sharedpref" path="domino_imperial_career.xml" />
+        <include domain="sharedpref" path="domino_imperial_daily.xml" />
+        <include domain="sharedpref" path="domino_imperial_match.xml" />
+        <include domain="sharedpref" path="domino_imperial_settings.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <include domain="sharedpref" path="." />
     </device-transfer>
-    -->
 </data-extraction-rules>

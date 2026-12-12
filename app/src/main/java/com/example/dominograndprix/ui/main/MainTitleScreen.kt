@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -142,10 +144,13 @@ fun MainTitleScreen(
                     shape = RoundedCornerShape(10.dp),
                     color = DarkNavy.copy(alpha = 0.90f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent),
-                    modifier = Modifier.clickable {
-                        DominoSoundManager.playTileTap()
-                        onOpenSettings()
-                    }
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .semantics { contentDescription = DominoStrings.a11ySettings() }
+                        .clickable {
+                            DominoSoundManager.playTileTap()
+                            onOpenSettings()
+                        }
                 ) {
                     Text(
                         text = "⚙",
@@ -161,10 +166,13 @@ fun MainTitleScreen(
                     shape = RoundedCornerShape(10.dp),
                     color = DarkNavy.copy(alpha = 0.90f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent),
-                    modifier = Modifier.clickable { DominoSoundManager.toggleMute() }
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .semantics { contentDescription = DominoStrings.a11yMusicToggle() }
+                        .clickable { DominoSoundManager.toggleMusic() }
                 ) {
                     Text(
-                        text = if (DominoSoundManager.isMuted) DominoStrings.mutedLabel() else DominoStrings.musicOn(),
+                        text = if (DominoSoundManager.musicEnabled) DominoStrings.musicOn() else DominoStrings.mutedLabel(),
                         color = GoldAccent,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,

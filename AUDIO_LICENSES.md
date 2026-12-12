@@ -21,13 +21,6 @@ Este documento detalla la procedencia, autoría, tipo de licencia y términos le
   * **URL:** https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400030
   * **Términos de atribución:** *Backbay Lounge Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License*
 
-* **mus_map.ogg** (Mapa del Circuito Mundial)
-  * **Título:** *Modern Jazz Samba*
-  * **Compositor/Artista:** Kevin MacLeod (incompetech.com)
-  * **Licencia:** Creative Commons: By Attribution 4.0 International (CC-BY 4.0)
-  * **URL:** https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100153
-  * **Términos de atribución:** *Modern Jazz Samba Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License*
-
 ### Ciudades del Circuito Mundial
 * **mus_region_havana.ogg** (La Habana)
   * **Título:** *No Frills Salsa*
@@ -60,12 +53,6 @@ Este documento detalla la procedencia, autoría, tipo de licencia y términos le
   * **Licencia:** Creative Commons: By Attribution 4.0 International (CC-BY 4.0)
   * **URL:** https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100202
 
-* **mus_region_montecarlo.ogg** (Montecarlo)
-  * **Título:** *Fox Tale Waltz Part 1*
-  * **Compositor/Artista:** Kevin MacLeod (incompetech.com)
-  * **Licencia:** Creative Commons: By Attribution 4.0 International (CC-BY 4.0)
-  * **URL:** https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100180
-
 * **mus_region_tokyo.ogg** (Tokio)
   * **Título:** *Eastminster*
   * **Compositor/Artista:** Kevin MacLeod (incompetech.com)
@@ -73,15 +60,13 @@ Este documento detalla la procedencia, autoría, tipo de licencia y términos le
   * **URL:** https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100719
 
 ### Variantes de Modos
-* **mus_region_bronx.ogg:** *Hot Swing* (Kevin MacLeod, CC-BY 4.0)
 * **mus_region_miami.ogg:** *No Frills Salsa* (Kevin MacLeod, CC-BY 4.0)
-* **mus_region_losangeles.ogg:** *Backbay Lounge* (Kevin MacLeod, CC-BY 4.0)
 
 ---
 
 ## 2. Jingles y Efectos de Sonido (SFX)
 
-* **mus_tension.ogg, mus_win.ogg, mus_lose.ogg**
+* **mus_win.ogg, mus_lose.ogg**
   * **Origen:** Síntesis procedural pura matemática generada con `tools/make_music.py`.
   * **Derechos:** 100% Original / Dominio Público / Sin dependencias de terceros.
 

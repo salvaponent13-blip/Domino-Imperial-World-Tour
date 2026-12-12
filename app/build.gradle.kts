@@ -20,8 +20,8 @@ android {
         applicationId = "com.horts.dominoimperial"
         minSdk = 24
         targetSdk = 36
-        versionCode = 25
-        versionName = "2.5.9"
+        versionCode = 26
+        versionName = "2.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // ------------------------------------------------------------------------------------
@@ -60,22 +60,25 @@ android {
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
         }
         release {
-            // NOTA SOBRE R8 / MINIFICACION (leer antes de activar):
+            // R8 DESACTIVADO a proposito (v2.6.0).
             //
-            // Las reglas de app/proguard-rules.pro ya estan escritas y cubren
-            // kotlinx.serialization (que es lo unico reflectivo que usa la app: la
-            // persistencia de la carrera). Pero mientras no se pueda EJECUTAR el APK
-            // minificado en un dispositivo real, activar R8 es un riesgo a ciegas:
-            // los tests unitarios corren sobre codigo sin ofuscar y no dicen nada al
-            // respecto.
+            // Se activo y el APK de release crasheaba al arrancar:
+            //   Unable to get provider androidx.startup.InitializationProvider:
+            //   Failed to create an instance of androidx.work.impl.WorkDatabase
+            // El mapping lo confirma: R8 elimino `androidx.room.Room`, la clase que Room usa
+            // por reflexion para instanciar WorkDatabase_Impl. WorkManager entra de rebote con
+            // el SDK de AdMob, asi que la app moria antes de pintar nada.
             //
-            // Para activarlo con seguridad:
-            //   1. Poner isMinifyEnabled = true
-            //   2. ./gradlew :app:connectedDebugAndroidTest  (instala en un dispositivo
-            //      o emulador y ejecuta CareerProgressInstrumentedTest, que comprueba
-            //      que la persistencia sobrevive a la ofuscacion)
-            //   3. Verificar ademas que la app abre y suena con normalidad
+            // Para volver a intentarlo NO basta con poner true: hay que anadir reglas de keep
+            // para androidx.room / androidx.work / androidx.sqlite y PROBAR EL APK OFUSCADO EN UN
+            // DISPOSITIVO (./gradlew :app:connectedDebugAndroidTest + abrir la app). En este
+            // proyecto ya ha fallado una vez por activarlo sin esa prueba.
+            //
+            // El resto de la reduccion de peso si esta aplicada: 5 pistas OGG muertas fuera
+            // (-1,44 MB). El AAB actual ronda los 19 MB; con R8 serian ~13 MB, pero un arranque
+            // roto cuesta mas que 6 MB.
             isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

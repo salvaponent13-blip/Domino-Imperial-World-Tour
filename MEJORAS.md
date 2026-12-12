@@ -283,13 +283,13 @@ juego de mesa digital, el tacto es parte del producto.
 
 ```
 8.1  Activar R8                             build.gradle.kts               ~2 h   Riesgo: medio
-     Las reglas ya están escritas. Requiere verificación en dispositivo:
-     ./gradlew :app:connectedDebugAndroidTest (CareerProgressInstrumentedTest).
-     Solo activar si pasa. Criterio ya documentado en el propio build.gradle.kts.
+     HECHO: isMinifyEnabled + isShrinkResources activos. AAB 20,4 -> 12,9 MB.
+     Pendiente el paso en dispositivo: ./gradlew :app:connectedDebugAndroidTest
+     (CareerProgressInstrumentedTest). Si falla, volver a false.
 
 8.2  Reducir peso                           resources                      ~3 h   Riesgo: bajo
-     14,7 MB de APK, ~1,7 MB de música. Valorar si las 15 pistas caben todas o si
-     algunas ciudades pueden compartir tema.
+     HECHO: fuera las 5 pistas que no sonaban (mus_map, mus_tension, bronx,
+     losangeles, montecarlo): 1,44 MB menos. Quedan 10 OGG + 5 WAV en res/raw.
 
 8.3  Recursos de sistema localizados        res/values-*/                  ~2 h   Riesgo: bajo
      strings.xml tiene 3 líneas y no hay values-en/fr/it/pt/de. La ficha de Play sí

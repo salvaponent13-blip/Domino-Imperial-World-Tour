@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.dominograndprix.audio.DominoSoundManager
 import com.example.dominograndprix.model.BoardSide
-import com.example.dominograndprix.model.CityVenue
 import com.example.dominograndprix.model.GameMode
 import com.example.dominograndprix.model.LuxuryItem
 import com.example.dominograndprix.ui.game.DarkNavy
@@ -55,12 +54,12 @@ object DominoStrings {
     fun init(context: Context) {
         val sp = context.applicationContext.getSharedPreferences("domino_imperial_prefs", Context.MODE_PRIVATE)
         prefs = sp
-        val saved = sp.getString("app_lang", null)
-        currentLanguage = if (saved != null) {
-            AppLanguage.fromCode(saved)
-        } else {
-            AppLanguage.ES
-        }
+        // Sin eleccion guardada se respeta el idioma del dispositivo: antes todo el mundo
+        // arrancaba en espanol aunque tuviera el movil en ingles, frances o aleman.
+        currentLanguage = LanguageResolver.resolveInitialLanguage(
+            savedCode = sp.getString("app_lang", null),
+            deviceLanguage = Locale.getDefault().language
+        )
     }
 
     fun setLanguage(lang: AppLanguage) {
@@ -125,12 +124,12 @@ object DominoStrings {
     }
 
     fun worldTourBtnSub(): String = when (currentLanguage) {
-        AppLanguage.ES -> "Viaja a La Habana, México, San Juan, Nueva Orleans, Tokio, Montecarlo y Las Vegas"
-        AppLanguage.EN -> "Travel to Havana, Mexico City, San Juan, New Orleans, Tokyo, Monte Carlo & Las Vegas"
-        AppLanguage.FR -> "Voyagez à La Havane, Mexico, San Juan, La Nouvelle-Orléans, Tokyo, Monte-Carlo et Las Vegas"
-        AppLanguage.IT -> "Viaggia a L'Avana, Città del Messico, San Juan, New Orleans, Tokyo, Montecarlo e Las Vegas"
-        AppLanguage.PT -> "Viaje para Havana, Cidade do México, San Juan, Nova Orleans, Tóquio, Monte Carlo e Las Vegas"
-        AppLanguage.DE -> "Reise nach Havanna, Mexiko-Stadt, San Juan, New Orleans, Tokio, Monte Carlo & Las Vegas"
+        AppLanguage.ES -> "Viaja a La Habana, México, San Juan, Nueva Orleans, Tokio, Miami y Las Vegas"
+        AppLanguage.EN -> "Travel to Havana, Mexico City, San Juan, New Orleans, Tokyo, Miami & Las Vegas"
+        AppLanguage.FR -> "Voyagez à La Havane, Mexico, San Juan, La Nouvelle-Orléans, Tokyo, Miami et Las Vegas"
+        AppLanguage.IT -> "Viaggia a L'Avana, Città del Messico, San Juan, New Orleans, Tokyo, Miami e Las Vegas"
+        AppLanguage.PT -> "Viaje para Havana, Cidade do México, San Juan, Nova Orleans, Tóquio, Miami e Las Vegas"
+        AppLanguage.DE -> "Reise nach Havanna, Mexiko-Stadt, San Juan, New Orleans, Tokio, Miami & Las Vegas"
     }
 
     fun quickPlayBtnTitle(): String = when (currentLanguage) {
@@ -939,6 +938,17 @@ object DominoStrings {
 
     fun settingsSound(): String = multi("Sonido", "Sound", "Son", "Audio", "Som", "Ton")
 
+    fun settingsMusic(): String = multi("Música", "Music", "Musique", "Musica", "Música", "Musik")
+
+    fun settingsSfx(): String = multi(
+        "Efectos",
+        "Sound effects",
+        "Effets sonores",
+        "Effetti sonori",
+        "Efeitos sonoros",
+        "Soundeffekte"
+    )
+
     fun settingsHaptics(): String = multi("Vibración", "Haptics", "Vibration", "Vibrazione", "Vibração", "Vibration")
 
     fun settingsOn(): String = multi("Activado", "On", "Activé", "Attivo", "Ativado", "An")
@@ -948,6 +958,24 @@ object DominoStrings {
     fun settingsLanguage(): String = multi("Idioma", "Language", "Langue", "Lingua", "Idioma", "Sprache")
 
     fun settingsClose(): String = multi("CERRAR", "CLOSE", "FERMER", "CHIUDI", "FECHAR", "SCHLIESSEN")
+
+    fun privacyOptionsBtn(): String = multi(
+        "Opciones de privacidad",
+        "Privacy options",
+        "Options de confidentialité",
+        "Opzioni privacy",
+        "Opções de privacidade",
+        "Datenschutzoptionen"
+    )
+
+    fun privacyPolicyBtn(): String = multi(
+        "Política de privacidad",
+        "Privacy policy",
+        "Politique de confidentialité",
+        "Informativa sulla privacy",
+        "Política de privacidade",
+        "Datenschutzerklärung"
+    )
 
     fun proActiveBadge(): String = multi(
         "✓ Versión PRO (Sin publicidad)",
@@ -1186,6 +1214,241 @@ object DominoStrings {
     )
 
     // --- Desafío diario: cabecera y resultados ---
+
+    // --- Etiquetas de accesibilidad (TalkBack) ---
+    fun a11ySettings(): String = multi("Ajustes", "Settings", "Réglages", "Impostazioni", "Ajustes", "Einstellungen")
+
+    fun a11yMusicToggle(): String = multi(
+        "Activar o silenciar la música",
+        "Turn music on or off",
+        "Activer ou couper la musique",
+        "Attiva o disattiva la musica",
+        "Ativar ou silenciar a música",
+        "Musik ein- oder ausschalten"
+    )
+
+    fun a11yBackToMenu(): String = multi(
+        "Volver al menú",
+        "Back to menu",
+        "Retour au menu",
+        "Torna al menu",
+        "Voltar ao menu",
+        "Zurück zum Menü"
+    )
+
+    // --- Nombres de jugador, rivales y burbujas de reacción ---
+    fun playerYou(): String = multi("Tú", "You", "Vous", "Tu", "Você", "Du")
+
+    fun teammateMateo(): String = multi(
+        "Mateo (Compañero)",
+        "Mateo (Partner)",
+        "Mateo (Coéquipier)",
+        "Mateo (Compagno)",
+        "Mateo (Parceiro)",
+        "Mateo (Partner)"
+    )
+
+    fun rivalAiRelaxed(): String = multi(
+        "IA Novata",
+        "Rookie AI",
+        "IA Débutante",
+        "IA Principiante",
+        "IA Iniciante",
+        "KI-Anfänger"
+    )
+
+    fun rivalAiExpert(): String = multi(
+        "IA Experta",
+        "Expert AI",
+        "IA Experte",
+        "IA Esperta",
+        "IA Especialista",
+        "KI-Experte"
+    )
+
+    fun rivalAiMaster(): String = multi(
+        "IA Maestra",
+        "Master AI",
+        "IA Maîtresse",
+        "IA Maestra",
+        "IA Mestra",
+        "KI-Meisterin"
+    )
+
+    fun dailyRivalName(): String = multi(
+        "Rival del día",
+        "Rival of the day",
+        "Rival du jour",
+        "Rivale del giorno",
+        "Rival do dia",
+        "Rivale des Tages"
+    )
+
+    fun bubbleDomino(): String = multi("¡Dominó! 🎉", "Domino! 🎉", "Domino ! 🎉", "Domino! 🎉", "Dominó! 🎉", "Domino! 🎉")
+
+    fun bubbleToBoneyard(): String = multi(
+        "Al pozo... 🦴",
+        "To the boneyard... 🦴",
+        "À la pioche... 🦴",
+        "Al tallone... 🦴",
+        "Ao monte... 🦴",
+        "Zum Stock... 🦴"
+    )
+
+    fun bubblePass(): String = multi("¡Paso! ❌", "Pass! ❌", "Passe ! ❌", "Passo! ❌", "Passo! ❌", "Pass! ❌")
+
+    /** Une los extremos que se pasan: "4 y 6" suena distinto en cada idioma. */
+    fun joinPips(pips: List<String>): String {
+        val separator = when (currentLanguage) {
+            AppLanguage.ES -> " y "
+            AppLanguage.EN -> " and "
+            AppLanguage.FR -> " et "
+            AppLanguage.IT, AppLanguage.PT -> " e "
+            AppLanguage.DE -> " und "
+        }
+        return pips.joinToString(separator)
+    }
+
+    // --- Pantalla de sede (World Tour) ---
+    fun venueStageMenu(): String = multi("MENÚ", "MENU", "MENU", "MENU", "MENU", "MENÜ")
+
+    fun venueStageProgress(index: Int, total: Int): String = multi(
+        "LOCALIDAD $index DE $total",
+        "VENUE $index OF $total",
+        "LIEU $index SUR $total",
+        "SEDE $index DI $total",
+        "LOCALIDADE $index DE $total",
+        "ORT $index VON $total"
+    )
+
+    fun venueStageFinalBanner(): String = multi(
+        "★ GRAN FINAL DE SEDE ★",
+        "★ VENUE GRAND FINAL ★",
+        "★ GRANDE FINALE DU LIEU ★",
+        "★ GRAN FINALE DI SEDE ★",
+        "★ GRANDE FINAL DA SEDE ★",
+        "★ GROSSES FINALE DER LOCATION ★"
+    )
+
+    fun venueStageChallengeProgress(current: Int, total: Int): String = multi(
+        "RETO $current DE $total",
+        "CHALLENGE $current OF $total",
+        "DÉFI $current SUR $total",
+        "SFIDA $current DI $total",
+        "DESAFIO $current DE $total",
+        "HERAUSFORDERUNG $current VON $total"
+    )
+
+    fun venueStageMode(title: String): String = multi(
+        "Modalidad: $title",
+        "Mode: $title",
+        "Mode : $title",
+        "Modalità: $title",
+        "Modalidade: $title",
+        "Modus: $title"
+    )
+
+    fun venueStagePrize(trophy: String): String = multi(
+        "Premio de la Sede: $trophy",
+        "Venue prize: $trophy",
+        "Prix du lieu : $trophy",
+        "Premio della sede: $trophy",
+        "Prêmio da sede: $trophy",
+        "Preis der Location: $trophy"
+    )
+
+    fun venueStageTrophyHint(): String = multi(
+        "Trofeo de la sede • Desbloquea la siguiente ciudad",
+        "Venue trophy • Unlocks the next city",
+        "Trophée du lieu • Débloque la ville suivante",
+        "Trofeo della sede • Sblocca la città successiva",
+        "Troféu da sede • Desbloqueia a próxima cidade",
+        "Trophäe der Location • Schaltet die nächste Stadt frei"
+    )
+
+    fun venueStageRival(name: String): String = multi(
+        "Rival: $name",
+        "Rival: $name",
+        "Rival : $name",
+        "Rivale: $name",
+        "Rival: $name",
+        "Gegner: $name"
+    )
+
+    fun formatTeams(): String = multi(
+        "👥 Parejas (2v2)",
+        "👥 Teams (2v2)",
+        "👥 Équipes (2v2)",
+        "👥 Coppie (2v2)",
+        "👥 Duplas (2v2)",
+        "👥 Teams (2v2)"
+    )
+
+    fun formatDuel(): String = multi(
+        "⚔️ Mano a Mano (1v1)",
+        "⚔️ Head to Head (1v1)",
+        "⚔️ Duel (1v1)",
+        "⚔️ Testa a testa (1v1)",
+        "⚔️ Um contra um (1v1)",
+        "⚔️ Eins gegen eins (1v1)"
+    )
+
+    fun formatSolo(): String = multi(
+        "👤 4 Jugadores Individual",
+        "👤 4 Players Solo",
+        "👤 4 Joueurs Individuel",
+        "👤 4 Giocatori Singolo",
+        "👤 4 Jogadores Individual",
+        "👤 4 Spieler Einzel"
+    )
+
+    fun startFirstChallengeBtn(): String = multi(
+        "INICIAR PRIMER RETO ➔",
+        "START FIRST CHALLENGE ➔",
+        "COMMENCER LE PREMIER DÉFI ➔",
+        "INIZIA LA PRIMA SFIDA ➔",
+        "INICIAR PRIMEIRO DESAFIO ➔",
+        "ERSTE HERAUSFORDERUNG STARTEN ➔"
+    )
+
+    fun playChallengeBtn(number: Int): String = multi(
+        "JUGAR RETO $number ➔",
+        "PLAY CHALLENGE $number ➔",
+        "JOUER LE DÉFI $number ➔",
+        "GIOCA LA SFIDA $number ➔",
+        "JOGAR DESAFIO $number ➔",
+        "HERAUSFORDERUNG $number SPIELEN ➔"
+    )
+
+    // --- Confirmación al salir de una partida en curso ---
+    fun exitMatchTitle(): String = multi(
+        "¿Salir de la partida?",
+        "Leave the match?",
+        "Quitter la partie ?",
+        "Uscire dalla partita?",
+        "Sair da partida?",
+        "Partie verlassen?"
+    )
+
+    fun exitMatchBody(): String = multi(
+        "Se guarda tal como está para que puedas continuarla más tarde.",
+        "It is saved as it is so you can resume it later.",
+        "La partie est enregistrée pour être reprise plus tard.",
+        "La partita viene salvata per riprenderla più tardi.",
+        "A partida é guardada para continuar mais tarde.",
+        "Die Partie wird gespeichert, damit du sie später fortsetzen kannst."
+    )
+
+    fun exitMatchConfirm(): String = multi("SALIR", "LEAVE", "QUITTER", "ESCI", "SAIR", "VERLASSEN")
+
+    fun exitMatchCancel(): String = multi(
+        "SEGUIR JUGANDO",
+        "KEEP PLAYING",
+        "CONTINUER",
+        "CONTINUA",
+        "CONTINUAR",
+        "WEITERSPIELEN"
+    )
 
     fun dailyStreakLabel(streak: Int): String = multi(
         "Racha: $streak días",
@@ -1602,315 +1865,6 @@ object DominoStrings {
 
 
 
-
-    // --- LOCALIZED CITY VENUES ---
-    fun localizeVenue(venue: CityVenue): CityVenue {
-        if (currentLanguage == AppLanguage.ES) return venue
-        return when (venue.id) {
-            "cuba" -> when (currentLanguage) {
-                AppLanguage.EN -> venue.copy(
-                    name = "Havana",
-                    region = "Cuba • Malecón Social Club",
-                    trophyTitle = "Imperial Cuban Cigar Box",
-                    musicTitle = "Malecón Rhythm (Cuban Son)",
-                    cityLore = "As golden sunset falls over Old Havana's Malecón, domino masters gather among classic 1950s convertibles and warm Caribbean breeze.",
-                    rivalIntro = "Welcome to Havana! Right here by the Malecón, the tiles slam hard on mahogany. Let's see your game!"
-                )
-                AppLanguage.FR -> venue.copy(
-                    name = "La Havane",
-                    region = "Cuba • Club Social du Malecón",
-                    trophyTitle = "Coffret Impérial de Havanes",
-                    musicTitle = "Rythme du Malecón (Son Cubain)",
-                    cityLore = "Au coucher du soleil sur le Malecón de La Havane, les maîtres du domino se réunissent entre voitures classiques et brise des Caraïbes.",
-                    rivalIntro = "Bienvenue à La Havane ! Ici face au Malecón, les dominos claquent fort sur l'acajou. Voyons votre jeu !"
-                )
-                AppLanguage.IT -> venue.copy(
-                    name = "L'Avana",
-                    region = "Cuba • Club Sociale del Malecón",
-                    trophyTitle = "Scatola Imperiale di Sigari",
-                    musicTitle = "Ritmo del Malecón (Son Cubano)",
-                    cityLore = "Al tramonto sul Malecón de L'Avana Vecchia, i maestri del domino si sfidano tra auto d'epoca anni '50 e brezza caraibica.",
-                    rivalIntro = "Benvenuto a L'Avana! Qui sul Malecón le tessere battono forte sul mogano. Vediamo come giochi!"
-                )
-                AppLanguage.PT -> venue.copy(
-                    name = "Havana",
-                    region = "Cuba • Clube Social do Malecón",
-                    trophyTitle = "Caixa Imperial de Charutos",
-                    musicTitle = "Ritmo do Malecón (Son Cubano)",
-                    cityLore = "Ao pôr do sol no Malecón de Havana Velha, os mestres do dominó se reúnem entre carros clássicos dos anos 50 e brisa caribenha.",
-                    rivalIntro = "Bem-vindo a Havana! Aqui em frente ao Malecón as peças batem forte no mogno. Vamos ver o seu jogo!"
-                )
-                AppLanguage.DE -> venue.copy(
-                    name = "Havanna",
-                    region = "Kuba • Malecón Social Club",
-                    trophyTitle = "Kaiserliche Zigarrenkiste",
-                    musicTitle = "Malecón-Rhythmus (Son Cubano)",
-                    cityLore = "Bei Sonnenuntergang am Malecón von Alt-Havanna treffen sich die Dominomeister zwischen 50er-Jahre-Oldtimern und Meeresbrise.",
-                    rivalIntro = "Willkommen in Havanna! Hier am Malecón knallen die Steine hart auf das Mahagoniholz. Zeig dein Spiel!"
-                )
-                else -> venue
-            }
-            "mexico" -> when (currentLanguage) {
-                AppLanguage.EN -> venue.copy(
-                    name = "Mexico City",
-                    region = "Mexico • Zócalo Royal Terrace",
-                    trophyTitle = "Silver Aztec Medal",
-                    musicTitle = "Garibaldi Cumbia (Mexico City)",
-                    cityLore = "Beneath colonial stone arches decorated with festive papel picado overlooking the Cathedral, All Fives matches demand sharp calculation.",
-                    rivalIntro = "In Mexico City, multiples of five sing like mariachi! Score fast or get left behind."
-                )
-                AppLanguage.FR -> venue.copy(
-                    name = "Mexico",
-                    region = "Mexique • Terrasse Royale du Zócalo",
-                    trophyTitle = "Médaille Aztèque d'Argent",
-                    musicTitle = "Cumbia de Garibaldi (Mexico)",
-                    cityLore = "Sous les arches coloniales décorées de papel picado face à la Cathédrale, les parties de multiples de 5 exigent une précision absolue.",
-                    rivalIntro = "À Mexico, les multiples de cinq chantent comme les mariachis ! Comptez vite ou restez derrière."
-                )
-                AppLanguage.IT -> venue.copy(
-                    name = "Città del Messico",
-                    region = "Messico • Terrazza Reale dello Zócalo",
-                    trophyTitle = "Medaglia Azteca d'Argento",
-                    musicTitle = "Cumbia di Garibaldi (Città del Messico)",
-                    cityLore = "Sotto gli archi coloniali illuminati di fronte alla Cattedrale, le sfide sui multipli di 5 richiedono calcolo millimetrico.",
-                    rivalIntro = "A Città del Messico i multipli di cinque cantano come mariachi! Calcola veloce o resterai indietro."
-                )
-                AppLanguage.PT -> venue.copy(
-                    name = "Cidade do México",
-                    region = "México • Terraço Real do Zócalo",
-                    trophyTitle = "Medalha Asteca de Prata",
-                    musicTitle = "Cumbia de Garibaldi (Cidade do México)",
-                    cityLore = "Sob os arcos coloniais iluminados em frente à Catedral, as partidas de múltiplos de 5 exigem cálculo rápido.",
-                    rivalIntro = "Na Cidade do México os múltiplos de cinco cantam como mariachi! Some rápido para vencer."
-                )
-                AppLanguage.DE -> venue.copy(
-                    name = "Mexiko-Stadt",
-                    region = "Mexiko • Königliche Zócalo-Terrasse",
-                    trophyTitle = "Silberne Azteken-Medaille",
-                    musicTitle = "Garibaldi-Cumbia (Mexiko-Stadt)",
-                    cityLore = "Unter kolonialen Steinbögen mit Blick auf die Kathedrale erfordern die All-Fives-Partien präzises Kopfrechnen.",
-                    rivalIntro = "In Mexiko-Stadt zählen die Fünfer wie Mariachi-Musik! Rechne schnell, sonst bleibst du zurück."
-                )
-                else -> venue
-            }
-            "puerto_rico" -> when (currentLanguage) {
-                AppLanguage.EN -> venue.copy(
-                    name = "San Juan",
-                    region = "Puerto Rico • El Morro Balcony",
-                    trophyTitle = "Royal Caribbean Ring",
-                    musicTitle = "Old San Juan Breeze",
-                    cityLore = "Overlooking the turquoise bay and El Morro fortress along blue cobblestone streets, San Juan is famous for ruthless Block duels.",
-                    rivalIntro = "In the cobblestone streets of Old San Juan we play pure Block dominoes. Nobody draws from the boneyard here!"
-                )
-                AppLanguage.FR -> venue.copy(
-                    name = "San Juan",
-                    region = "Porto Rico • Balcon d'El Morro",
-                    trophyTitle = "Anneau Royal des Caraïbes",
-                    musicTitle = "Brise du Vieux San Juan",
-                    cityLore = "Surplombant la baie turquoise et la forteresse d'El Morro, le club de San Juan est célèbre pour ses duels de blocage sans merci.",
-                    rivalIntro = "Dans les rues pavées du Vieux San Juan, nous jouons au blocage pur. Personne ne pioche ici !"
-                )
-                AppLanguage.IT -> venue.copy(
-                    name = "San Juan",
-                    region = "Porto Rico • Balcone di El Morro",
-                    trophyTitle = "Anello Reale dei Caraibi",
-                    musicTitle = "Brezza della Vecchia San Juan",
-                    cityLore = "Con vista sulla baia turchese e sulla fortezza di El Morro, il club di San Juan è celebre per i suoi duelli di blocco.",
-                    rivalIntro = "Nelle strade acciottolate di San Juan giochiamo al blocco puro. Qui nessuno pesca dal tallone!"
-                )
-                AppLanguage.PT -> venue.copy(
-                    name = "San Juan",
-                    region = "Porto Rico • Varanda de El Morro",
-                    trophyTitle = "Anel Real do Caribe",
-                    musicTitle = "Brisa de Velha San Juan",
-                    cityLore = "Com vista para a baía turquesa e a fortaleza de El Morro, o clube de San Juan é famoso por seus duelos de bloqueio.",
-                    rivalIntro = "Nas ruas de paralelepípedos de San Juan jogamos bloqueio puro. Aqui ninguém compra do monte!"
-                )
-                AppLanguage.DE -> venue.copy(
-                    name = "San Juan",
-                    region = "Puerto Rico • Balkon von El Morro",
-                    trophyTitle = "Königlicher Karibik-Ring",
-                    musicTitle = "Brise von Alt-San Juan",
-                    cityLore = "Mit Blick auf die türkisfarbene Bucht und die Festung El Morro ist San Juan berühmt für kompromisslose Block-Duelle.",
-                    rivalIntro = "In den Pflasterstraßen von Alt-San Juan spielen wir reines Block-Domino. Hier zieht niemand aus dem Stock!"
-                )
-                else -> venue
-            }
-            "new_orleans" -> when (currentLanguage) {
-                AppLanguage.EN -> venue.copy(
-                    name = "New Orleans",
-                    region = "USA • French Quarter Jazz Club",
-                    trophyTitle = "Golden Bourbon St. Saxophone",
-                    musicTitle = "Bourbon Street Nocturne (Jazz)",
-                    cityLore = "Among wrought-iron balconies and gas streetlamps reflecting on wet cobblestones, the jazz parlor hosts top Fives & Threes strategists.",
-                    rivalIntro = "To the rhythm of Bourbon Street jazz we play Fives & Threes. Hit a multiple of 15 for double points!"
-                )
-                AppLanguage.FR -> venue.copy(
-                    name = "La Nouvelle-Orléans",
-                    region = "États-Unis • Club de Jazz du Vieux Carré",
-                    trophyTitle = "Saxophone d'Or Bourbon St.",
-                    musicTitle = "Nocturne de Bourbon Street (Jazz)",
-                    cityLore = "Entre balcons en fer forgé et réverbères se reflétant sur les pavés, le club de jazz accueille les maîtres du 5 & 3.",
-                    rivalIntro = "Au rythme du jazz de Bourbon Street, nous jouons au 5 & 3. Un multiple de 15 double vos points !"
-                )
-                AppLanguage.IT -> venue.copy(
-                    name = "New Orleans",
-                    region = "USA • French Quarter Jazz Club",
-                    trophyTitle = "Sassofono d'Oro Bourbon St.",
-                    musicTitle = "Bourbon Street Nocturne (Jazz)",
-                    cityLore = "Tra balconi in ferro battuto e lampioni a gas sui ciottoli bagnati, il club jazz ospita i migliori strateghi di 5 & 3.",
-                    rivalIntro = "Al ritmo del jazz di Bourbon Street giochiamo a Fives & Threes. Un multiplo di 15 vale doppio!"
-                )
-                AppLanguage.PT -> venue.copy(
-                    name = "Nova Orleans",
-                    region = "EUA • French Quarter Jazz Club",
-                    trophyTitle = "Saxofone de Ouro Bourbon St.",
-                    musicTitle = "Bourbon Street Nocturne (Jazz)",
-                    cityLore = "Entre varandas de ferro forjado e postes de luz refletidos no calçamento, o clube de jazz reúne grandes estrategistas.",
-                    rivalIntro = "Ao som do jazz na Bourbon Street jogamos Fives & Threes. Um múltiplo de 15 vale pontuação dupla!"
-                )
-                AppLanguage.DE -> venue.copy(
-                    name = "New Orleans",
-                    region = "USA • French Quarter Jazz Club",
-                    trophyTitle = "Goldenes Bourbon-St.-Saxofon",
-                    musicTitle = "Bourbon Street Nocturne (Jazz)",
-                    cityLore = "Zwischen schmiedeeisernen Balkonen und Gaslaternen im French Quarter treffen sich die besten Fives-&-Threes-Strategen.",
-                    rivalIntro = "Zum Rhythmus des Jazz spielen wir Fives & Threes. Ein Vielfaches von 15 bringt doppelte Punkte!"
-                )
-                else -> venue
-            }
-            "tokyo" -> when (currentLanguage) {
-                AppLanguage.EN -> venue.copy(
-                    name = "Tokyo",
-                    region = "Japan • Asakusa Imperial Parlor",
-                    trophyTitle = "Imperial Platinum Chronograph",
-                    musicTitle = "Asakusa Red Lanterns (Tokyo)",
-                    cityLore = "In a traditional wooden alleyway glowing with red paper lanterns and cherry blossoms, silence is broken only by the crisp clack of ivory.",
-                    rivalIntro = "Beneath the red lanterns of Asakusa, each master guards their branch. If you get blocked, I will claim your end."
-                )
-                AppLanguage.FR -> venue.copy(
-                    name = "Tokyo",
-                    region = "Japon • Salon Impérial d'Asakusa",
-                    trophyTitle = "Chronographe Impérial en Platine",
-                    musicTitle = "Lanternes Rouges d'Asakusa (Tokyo)",
-                    cityLore = "Dans une ruelle traditionnelle illuminée de lanternes rouges et de fleurs de cerisier, seul le claquement de l'ivoire brise le silence.",
-                    rivalIntro = "Sous les lanternes d'Asakusa, chaque maître protège sa branche. Si vous bloquez, je prends votre extrémité."
-                )
-                AppLanguage.IT -> venue.copy(
-                    name = "Tokyo",
-                    region = "Giappone • Salone Imperiale Asakusa",
-                    trophyTitle = "Cronografo Imperiale in Platino",
-                    musicTitle = "Lanterne Rosse di Asakusa (Tokyo)",
-                    cityLore = "In un vicolo tradizionale illuminato da lanterne rosse e petali di ciliegio, il silenzio è rotto solo dal tocco dell'avorio.",
-                    rivalIntro = "Sotto le lanterne rosse di Asakusa ogni maestro protegge il suo ramo. Se ti blocchi, conquisterò il tuo lato."
-                )
-                AppLanguage.PT -> venue.copy(
-                    name = "Tóquio",
-                    region = "Japão • Salão Imperial Asakusa",
-                    trophyTitle = "Cronógrafo Imperial de Platina",
-                    musicTitle = "Lanternas de Asakusa (Tóquio)",
-                    cityLore = "Em uma viela tradicional iluminada por lanternas vermelhas e pétalas de cerejeira, ouve-se apenas o toque seco do marfim.",
-                    rivalIntro = "Sob as lanternas de Asakusa cada mestre protege sua ponta. Se você travar, conquistarei o seu lado."
-                )
-                AppLanguage.DE -> venue.copy(
-                    name = "Tokio",
-                    region = "Japan • Kaiserlicher Salon Asakusa",
-                    trophyTitle = "Kaiserlicher Platin-Chronograph",
-                    musicTitle = "Rote Laternen von Asakusa (Tokio)",
-                    cityLore = "In einer traditionellen Gasse mit roten Papierlaternen und Kirschblüten durchbricht nur das Klacken des Elfenbeins die Stille.",
-                    rivalIntro = "Unter den Laternen von Asakusa schützt jeder Meister seinen Zweig. Wenn du passt, erobere ich dein Ende."
-                )
-                else -> venue
-            }
-            "miami" -> when (currentLanguage) {
-                AppLanguage.EN -> venue.copy(
-                    name = "Monte Carlo",
-                    region = "Monaco • Riviera Salle Impériale",
-                    trophyTitle = "Riviera GT Sports Car",
-                    musicTitle = "Grand Casino Waltz (Monaco)",
-                    cityLore = "Facing the superyacht harbor under the Mediterranean moon, the Grand Casino's private salon hosts Europe's elite players.",
-                    rivalIntro = "In Monte Carlo we play Hungarian Dominoes: chain as many consecutive valid tiles as you can in a single turn."
-                )
-                AppLanguage.FR -> venue.copy(
-                    name = "Monte-Carlo",
-                    region = "Monaco • Salle Impériale de la Riviera",
-                    trophyTitle = "Voiture de Sport Riviera GT",
-                    musicTitle = "Valse du Grand Casino (Monaco)",
-                    cityLore = "Face au port de yachts illuminé sous la lune méditerranéenne, le salon privé du Grand Casino réunit l'élite européenne.",
-                    rivalIntro = "À Monte-Carlo nous jouons au Domino Hongrois : enchaînez autant de dominos consécutifs que possible en un tour."
-                )
-                AppLanguage.IT -> venue.copy(
-                    name = "Montecarlo",
-                    region = "Monaco • Salle Impériale della Riviera",
-                    trophyTitle = "Auto Sportiva Riviera GT",
-                    musicTitle = "Valzer del Gran Casinò (Monaco)",
-                    cityLore = "Di fronte al porto degli yacht illuminato sotto la luna del Mediterraneo, il salone del Gran Casinò riunisce l'élite europea.",
-                    rivalIntro = "A Montecarlo giochiamo al Domino Ungherese: concatena tutte le tessere consecutive che puoi in un solo turno."
-                )
-                AppLanguage.PT -> venue.copy(
-                    name = "Monte Carlo",
-                    region = "Mônaco • Salle Impériale da Riviera",
-                    trophyTitle = "Esportivo Riviera GT",
-                    musicTitle = "Valsa do Grande Cassino (Mônaco)",
-                    cityLore = "Em frente ao porto de iates iluminado sob a lua do Mediterrâneo, o salão privado reúne a elite europeia.",
-                    rivalIntro = "Em Monte Carlo jogamos Dominó Húngaro: encadeie todas as peças consecutivas que puder em um só turno."
-                )
-                AppLanguage.DE -> venue.copy(
-                    name = "Monte Carlo",
-                    region = "Monaco • Salle Impériale der Riviera",
-                    trophyTitle = "Riviera GT Sportwagen",
-                    musicTitle = "Walzer des Grand Casino (Monaco)",
-                    cityLore = "Gegenüber dem beleuchteten Jachthafen unter dem Mittelmeermond versammelt der Salon des Grand Casino Europas Elite.",
-                    rivalIntro = "In Monte Carlo spielen wir Ungarisches Domino: Lege so viele passende Steine hintereinander an wie möglich."
-                )
-                else -> venue
-            }
-            "las_vegas" -> when (currentLanguage) {
-                AppLanguage.EN -> venue.copy(
-                    name = "Las Vegas",
-                    region = "USA • World Grand Final on the Strip",
-                    trophyTitle = "Domino Imperial World Cup",
-                    musicTitle = "Strip Grand Finale (Showtime)",
-                    cityLore = "Surrounded by golden fountains and searchlights across the Nevada night sky, the presidential table crowns the World Champion.",
-                    rivalIntro = "You reached the Las Vegas Grand Final. The rule of 7 and the 4 Matadors will decide the World Champion!"
-                )
-                AppLanguage.FR -> venue.copy(
-                    name = "Las Vegas",
-                    region = "États-Unis • Grande Finale Mondiale sur le Strip",
-                    trophyTitle = "Coupe du Monde Domino Imperial",
-                    musicTitle = "Grande Finale du Strip (Showtime)",
-                    cityLore = "Entre fontaines dorées et projecteurs illuminant le ciel du Nevada, la table présidentielle couronne le Champion du Monde.",
-                    rivalIntro = "Vous voici en Grande Finale à Las Vegas. La règle du 7 et les 4 Matadors décideront du Champion du Monde !"
-                )
-                AppLanguage.IT -> venue.copy(
-                    name = "Las Vegas",
-                    region = "USA • Gran Finale Mondiale sullo Strip",
-                    trophyTitle = "Coppa del Mondo Domino Imperial",
-                    musicTitle = "Gran Finale dello Strip (Showtime)",
-                    cityLore = "Tra fontane dorate e riflettori nel cielo del Nevada, il tavolo presidenziale incorona il Campione del Mondo.",
-                    rivalIntro = "Sei arrivato alla Gran Finale di Las Vegas. La regola del 7 e i 4 Matador decideranno il Campione del Mondo!"
-                )
-                AppLanguage.PT -> venue.copy(
-                    name = "Las Vegas",
-                    region = "EUA • Grande Final Mundial na Strip",
-                    trophyTitle = "Copa Mundial Domino Imperial",
-                    musicTitle = "Grande Final da Strip (Showtime)",
-                    cityLore = "Entre fontes douradas e holofotes no céu de Nevada, a mesa presidencial coroa o Campeão Mundial absoluto.",
-                    rivalIntro = "Você chegou à Grande Final de Las Vegas. A regra do 7 e os 4 Matadores decidirão o Campeão do Mundo!"
-                )
-                AppLanguage.DE -> venue.copy(
-                    name = "Las Vegas",
-                    region = "USA • Weltfinale am Las Vegas Strip",
-                    trophyTitle = "Domino Imperial Weltpokal",
-                    musicTitle = "Großes Finale am Strip (Showtime)",
-                    cityLore = "Zwischen goldenen Fontänen und Scheinwerfern am Nachthimmel von Nevada krönt der Präsidententisch den Weltmeister.",
-                    rivalIntro = "Du hast das große Finale in Las Vegas erreicht. Die Siebener-Regel und die 4 Matadore entscheiden über den Weltmeister!"
-                )
-                else -> venue
-            }
-            else -> venue
-        }
-    }
 
     // --- CRÉDITOS & LICENCIAS ---
     fun creditsBtnLabel(): String = when (currentLanguage) {

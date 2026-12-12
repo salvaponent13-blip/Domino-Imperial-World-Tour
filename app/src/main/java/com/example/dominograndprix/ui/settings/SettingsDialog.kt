@@ -21,9 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.dominograndprix.ads.ConsentManager
 import com.example.dominograndprix.audio.DominoHaptics
 import com.example.dominograndprix.audio.DominoSoundManager
 import com.example.dominograndprix.billing.BillingManager
+import com.example.dominograndprix.data.AppLinks
 import com.example.dominograndprix.data.SettingsStore
 import com.example.dominograndprix.i18n.TutorialStrings
 import com.example.dominograndprix.billing.BillingNotice
@@ -41,6 +43,7 @@ fun SettingsDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     var hapticsEnabled by remember { mutableStateOf(DominoHaptics.enabled) }
     // Aviso tras pulsar "Ver tutorial": el tutorial no se lanza desde aquí, se reactiva para la
     // próxima partida (así se ve sobre la mesa, que es donde tiene sentido).
@@ -77,11 +80,21 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 SettingRow(
-                    label = DominoStrings.settingsSound(),
-                    value = if (DominoSoundManager.isMuted) DominoStrings.settingsOff() else DominoStrings.settingsOn(),
-                    enabled = !DominoSoundManager.isMuted
+                    label = DominoStrings.settingsMusic(),
+                    value = if (DominoSoundManager.musicEnabled) DominoStrings.settingsOn() else DominoStrings.settingsOff(),
+                    enabled = DominoSoundManager.musicEnabled
                 ) {
-                    DominoSoundManager.toggleMute()
+                    DominoSoundManager.toggleMusic()
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                SettingRow(
+                    label = DominoStrings.settingsSfx(),
+                    value = if (DominoSoundManager.sfxEnabled) DominoStrings.settingsOn() else DominoStrings.settingsOff(),
+                    enabled = DominoSoundManager.sfxEnabled
+                ) {
+                    DominoSoundManager.toggleSfx()
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -142,7 +155,6 @@ fun SettingsDialog(
                         }
                     }
                 } else {
-                    val activity = context as? Activity
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -206,6 +218,56 @@ fun SettingsDialog(
                             .fillMaxWidth()
                             .padding(top = 4.dp, bottom = 4.dp)
                     )
+                }
+
+                // --- PRIVACIDAD (RGPD / UMP) ---
+                // UMP puede exigir un acceso permanente para cambiar el consentimiento; sin este
+                // boton la app incumple la politica de AdMob en el EEE y el Reino Unido.
+                val privacyOptionsRequired by ConsentManager.privacyOptionsRequired.collectAsState()
+                if (!isPro && (privacyOptionsRequired || AppLinks.hasPrivacyPolicy)) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    if (privacyOptionsRequired) {
+                        TextButton(
+                            onClick = {
+                                DominoSoundManager.playTileTap()
+                                activity?.let { ConsentManager.showPrivacyOptionsForm(it) }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = DominoStrings.privacyOptionsBtn(),
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    if (AppLinks.hasPrivacyPolicy) {
+                        TextButton(
+                            onClick = {
+                                DominoSoundManager.playTileTap()
+                                try {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.PRIVACY_POLICY_URL))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = DominoStrings.privacyPolicyBtn(),
+                                color = Color.White.copy(alpha = 0.7f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
                 }
 
                 // --- VALORAR Y COMPARTIR APP ---

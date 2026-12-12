@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -100,10 +102,13 @@ fun VenueStageScreen(
                     shape = RoundedCornerShape(12.dp),
                     color = DarkNavy.copy(alpha = 0.88f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent.copy(alpha = 0.7f)),
-                    modifier = Modifier.clickable {
-                        DominoSoundManager.playTileTap()
-                        onBack()
-                    }
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .semantics { contentDescription = DominoStrings.a11yBackToMenu() }
+                        .clickable {
+                            DominoSoundManager.playTileTap()
+                            onBack()
+                        }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -111,7 +116,12 @@ fun VenueStageScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(text = "⬅", color = GoldAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(text = "MENÚ", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = DominoStrings.venueStageMenu(),
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
@@ -125,14 +135,17 @@ fun VenueStageScreen(
                         shape = RoundedCornerShape(12.dp),
                         color = DarkNavy.copy(alpha = 0.88f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, GoldAccent.copy(alpha = 0.5f)),
-                        modifier = Modifier.clickable { DominoSoundManager.toggleMute() }
+                        modifier = Modifier
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .semantics { contentDescription = DominoStrings.a11yMusicToggle() }
+                            .clickable { DominoSoundManager.toggleMusic() }
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                text = if (DominoSoundManager.isMuted) "🔇" else "🔊",
+                                text = if (DominoSoundManager.musicEnabled) "🔊" else "🔇",
                                 fontSize = 12.sp
                             )
                         }
@@ -153,7 +166,7 @@ fun VenueStageScreen(
                     modifier = Modifier.padding(bottom = 6.dp)
                 ) {
                     Text(
-                        text = "LOCALIDAD ${venueIndex + 1} DE 7",
+                        text = DominoStrings.venueStageProgress(venueIndex + 1, 7),
                         color = GoldAccent,
                         fontWeight = FontWeight.Black,
                         fontSize = 11.sp,
@@ -217,8 +230,8 @@ fun VenueStageScreen(
                             Text(
                                 text = when {
                                     tournamentFinished -> DominoStrings.tournamentCompletedBadge()
-                                    challenge.challengeNumber == 5 -> "★ GRAN FINAL DE SEDE ★"
-                                    else -> "RETO ${challenge.challengeNumber} DE 5"
+                                    challenge.challengeNumber == 5 -> DominoStrings.venueStageFinalBanner()
+                                    else -> DominoStrings.venueStageChallengeProgress(challenge.challengeNumber, 5)
                                 },
                                 color = Color.White,
                                 fontWeight = FontWeight.Black,
@@ -233,9 +246,9 @@ fun VenueStageScreen(
                             color = Color.White.copy(alpha = 0.12f)
                         ) {
                             val formatLabel = when {
-                                challenge.isTeamGame -> "👥 Parejas (2v2)"
-                                challenge.playerCount == 2 -> "⚔️ Mano a Mano (1v1)"
-                                else -> "👤 4 Jugadores Individual"
+                                challenge.isTeamGame -> DominoStrings.formatTeams()
+                                challenge.playerCount == 2 -> DominoStrings.formatDuel()
+                                else -> DominoStrings.formatSolo()
                             }
                             Text(
                                 text = formatLabel,
@@ -269,7 +282,7 @@ fun VenueStageScreen(
                             color = Color(0xFF243246)
                         ) {
                             Text(
-                                text = "Modalidad: ${challenge.gameMode.title}",
+                                text = DominoStrings.venueStageMode(DominoStrings.modeName(challenge.gameMode)),
                                 color = Color.White,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.sp,
@@ -282,7 +295,7 @@ fun VenueStageScreen(
                             color = Color(0xFF243246)
                         ) {
                             Text(
-                                text = "Meta: ${challenge.targetScore} pts",
+                                text = DominoStrings.targetLabel(challenge.targetScore),
                                 color = GoldAccent,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
@@ -318,13 +331,13 @@ fun VenueStageScreen(
                                 Text(text = "🏆", fontSize = 18.sp)
                                 Column {
                                     Text(
-                                        text = "Premio de la Sede: ${challenge.trophyTitle}",
+                                        text = DominoStrings.venueStagePrize(challenge.trophyTitle.orEmpty()),
                                         color = GoldAccent,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp
                                     )
                                     Text(
-                                        text = "Trofeo de la sede • Desbloquea la siguiente ciudad",
+                                        text = DominoStrings.venueStageTrophyHint(),
                                         color = Color.LightGray,
                                         fontSize = 10.sp
                                     )
@@ -342,7 +355,7 @@ fun VenueStageScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Rival: ${challenge.rivalName}",
+                            text = DominoStrings.venueStageRival(challenge.rivalName),
                             color = Color.LightGray,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
@@ -352,7 +365,7 @@ fun VenueStageScreen(
                         // muestra nada (antes aparecia "Trofeo: null").
                         challenge.trophyTitle?.let { trophy ->
                             Text(
-                                text = "Trofeo: $trophy",
+                                text = DominoStrings.trophyLabel(trophy),
                                 color = GoldAccent,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -380,8 +393,8 @@ fun VenueStageScreen(
                         Text(
                             text = when {
                                 tournamentFinished -> DominoStrings.replayTournamentBtn()
-                                challengeIndex == 0 && venueIndex == 0 -> "INICIAR PRIMER RETO ➔"
-                                else -> "JUGAR RETO ${challenge.challengeNumber} ➔"
+                                challengeIndex == 0 && venueIndex == 0 -> DominoStrings.startFirstChallengeBtn()
+                                else -> DominoStrings.playChallengeBtn(challenge.challengeNumber)
                             },
                             fontWeight = FontWeight.Black,
                             fontSize = 15.sp,

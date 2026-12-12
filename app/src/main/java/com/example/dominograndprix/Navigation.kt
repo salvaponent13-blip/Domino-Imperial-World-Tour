@@ -4,7 +4,10 @@ import android.app.Activity
 import com.example.dominograndprix.ads.AdManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -74,7 +77,14 @@ fun MainNavigation() {
     // Los trofeos son una coleccion de recuerdos: no se venden ni generan dinero.
     val trophies = remember { WorldTourRepository.getLuxuryPrizes() }
 
+    // El primer guardado automatico solo ocurriria para reescribir lo que se acaba de leer:
+    // se salta y a partir de ahi cada cambio de progreso o de sedes se persiste.
+    val firstAutoSaveSkipped = remember { booleanArrayOf(false) }
     LaunchedEffect(careerProgress, venues) {
+        if (!firstAutoSaveSkipped[0]) {
+            firstAutoSaveSkipped[0] = true
+            return@LaunchedEffect
+        }
         CareerProgressStore.save(
             context,
             CareerProgressStore.snapshot(
@@ -103,7 +113,14 @@ fun MainNavigation() {
     var activeHumanCount by remember { mutableIntStateOf(1) }
 
     // --- Desafío diario ---
-    val dailyChallenge = remember { DailyChallengeManager.today() }
+    // Se recalcula al volver al titulo: antes se congelaba al arrancar y, si la app cruzaba la
+    // medianoche en memoria, seguia ofreciendo el reto del dia anterior.
+    var dailyChallenge by remember { mutableStateOf(DailyChallengeManager.today()) }
+    LaunchedEffect(currentScreen) {
+        if (currentScreen == AppScreen.TITLE) {
+            dailyChallenge = DailyChallengeManager.today()
+        }
+    }
     var dailyResult by remember { mutableStateOf(DailyChallengeStore.load(context)) }
     var activeDaily by remember { mutableStateOf<DailyChallenge?>(null) }
     var pendingDailySummary by remember { mutableStateOf<DailyChallengeResult?>(null) }
@@ -113,16 +130,27 @@ fun MainNavigation() {
     // --- Ajustes ---
     var showSettings by remember { mutableStateOf(false) }
 
+    // Confirmacion antes de abandonar una partida en curso con el boton Atras del sistema.
+    var showExitConfirm by remember { mutableStateOf(false) }
+
+    // Intersticial a pantalla completa: el banner de logros espera a que se cierre.
+    var adOnTop by remember { mutableStateOf(false) }
+
     // Botón atrás de Android: retrocede con suavidad
     BackHandler(enabled = currentScreen != AppScreen.TITLE) {
         DominoSoundManager.playTileTap()
-        currentScreen = when (currentScreen) {
-            AppScreen.VENUE_STAGE,
-            AppScreen.RULES,
-            AppScreen.TROPHIES,
-            AppScreen.ACHIEVEMENTS -> AppScreen.TITLE
-            AppScreen.MATCH_TABLE -> if (activeVenueId == null) AppScreen.TITLE else AppScreen.VENUE_STAGE
-            AppScreen.TITLE -> AppScreen.TITLE
+        if (currentScreen == AppScreen.MATCH_TABLE) {
+            // Salir de una partida a medias ya no se hace de un roce involuntario.
+            showExitConfirm = true
+        } else {
+            currentScreen = when (currentScreen) {
+                AppScreen.VENUE_STAGE,
+                AppScreen.RULES,
+                AppScreen.TROPHIES,
+                AppScreen.ACHIEVEMENTS -> AppScreen.TITLE
+                AppScreen.MATCH_TABLE -> if (activeVenueId == null) AppScreen.TITLE else AppScreen.VENUE_STAGE
+                AppScreen.TITLE -> AppScreen.TITLE
+            }
         }
     }
 
@@ -130,7 +158,13 @@ fun MainNavigation() {
         modifier = Modifier.fillMaxSize(),
         color = Color(0xFF0F1722)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        // En moviles con notch o camara perforada el recorte se come los bordes: se respeta
+        // el area segura sin renunciar al borde a borde.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout)
+        ) {
             when (currentScreen) {
                 AppScreen.TITLE -> {
                     LaunchedEffect(Unit) {
@@ -174,9 +208,9 @@ fun MainNavigation() {
                             activeDifficulty = config.difficulty
                             activeHumanCount = config.humanPlayerCount.coerceIn(1, 2)
                             activeRivalName = when (config.difficulty) {
-                                Difficulty.RELAXED -> "IA Novata"
-                                Difficulty.TOUGH -> "IA Maestra"
-                                else -> "IA Experta"
+                                Difficulty.RELAXED -> DominoStrings.rivalAiRelaxed()
+                                Difficulty.TOUGH -> DominoStrings.rivalAiMaster()
+                                else -> DominoStrings.rivalAiExpert()
                             }
                             // No se toca el guardado de la carrera: una partida libre no debe
                             // destruir el progreso de un reto a medias.
@@ -198,7 +232,7 @@ fun MainNavigation() {
                             activeIsTeamGame = false
                             activeDifficulty = dailyChallenge.difficulty
                             activeHumanCount = 1
-                            activeRivalName = "Rival del día"
+                            activeRivalName = DominoStrings.dailyRivalName()
                             currentScreen = AppScreen.MATCH_TABLE
                         },
                         onOpenSettings = { showSettings = true },
@@ -261,11 +295,16 @@ fun MainNavigation() {
                     }
 
                     val playerNames = if (activePlayerCount == 2) {
-                        listOf("Tú", activeRivalName)
+                        listOf(DominoStrings.playerYou(), activeRivalName)
                     } else if (activeIsTeamGame) {
-                        listOf("Tú", activeRivalName, "Mateo (Compañero)", "Rodrigo")
+                        listOf(
+                            DominoStrings.playerYou(),
+                            activeRivalName,
+                            DominoStrings.teammateMateo(),
+                            "Rodrigo"
+                        )
                     } else {
-                        listOf("Tú", activeRivalName, "Mateo", "Rodrigo")
+                        listOf(DominoStrings.playerYou(), activeRivalName, "Mateo", "Rodrigo")
                     }
 
                     // Solo la carrera se reanuda desde un guardado: las partidas libres y el
@@ -308,7 +347,14 @@ fun MainNavigation() {
                         resumeFrom = savedSnapshot,
                         dailySeed = activeDaily?.seed,
                         onMatchFinished = { won, _, finishedEngine ->
-                            (context as? Activity)?.let { AdManager.show(it) }
+                            // El intersticial se dispara ahora, pero el banner de logros no se
+                            // pinta hasta que el jugador lo cierra: antes el aviso caducaba
+                            // detras del anuncio a pantalla completa.
+                            val adActivity = context as? Activity
+                            if (adActivity != null) {
+                                adOnTop = true
+                                AdManager.show(adActivity) { adOnTop = false }
+                            }
                             // 1. Desafío diario: guarda resultado + racha y alimenta los logros
                             // (daily_first / daily_streak_7), que hasta ahora eran inalcanzables.
                             val daily = activeDaily
@@ -400,7 +446,7 @@ fun MainNavigation() {
                             val (updatedProgress, newAchievements) = AchievementCatalog.applyReport(
                                 progress = progressAfterWin,
                                 report = report,
-                                dailyStreak = 0
+                                dailyStreak = dailyStreak
                             )
                             careerProgress = updatedProgress
 
@@ -481,8 +527,54 @@ fun MainNavigation() {
                 SettingsDialog(onDismiss = { showSettings = false })
             }
 
-            // Banner flotante de logros
-            AchievementUnlockedBanner(
+            // Confirmacion al salir de una partida en curso con el boton Atras
+            if (showExitConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showExitConfirm = false },
+                    containerColor = DarkNavy,
+                    title = {
+                        Text(
+                            text = DominoStrings.exitMatchTitle(),
+                            color = GoldAccent,
+                            fontWeight = FontWeight.Black
+                        )
+                    },
+                    text = {
+                        Text(text = DominoStrings.exitMatchBody(), color = Color.White)
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                DominoSoundManager.playTileTap()
+                                showExitConfirm = false
+                                // Salir del desafio no debe dejarlo activo para la siguiente partida.
+                                activeDaily = null
+                                currentScreen = if (activeVenueId == null) AppScreen.TITLE else AppScreen.VENUE_STAGE
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = GoldAccent,
+                                contentColor = DarkNavy
+                            )
+                        ) {
+                            Text(DominoStrings.exitMatchConfirm(), fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        Button(
+                            onClick = { showExitConfirm = false },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.White.copy(alpha = 0.12f),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text(DominoStrings.exitMatchCancel(), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                )
+            }
+
+            // Banner flotante de logros (oculto mientras hay un intersticial encima)
+            if (!adOnTop) AchievementUnlockedBanner(
                 achievementId = pendingAchievement,
                 missionId = pendingMission,
                 hapticsView = hapticAnchor,
